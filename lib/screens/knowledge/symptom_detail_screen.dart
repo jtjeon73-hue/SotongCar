@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../models/content.dart';
 import '../../models/enums.dart';
 import '../../services/content_catalog.dart';
+import '../../services/content_trust.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/risk_badge.dart';
 import '../../widgets/safety_banner.dart';
@@ -29,6 +30,11 @@ class SymptomDetailScreen extends StatelessWidget {
     final showProminentSafety =
         s.riskLevel == RiskLevel.high || s.riskLevel == RiskLevel.critical;
     final neverDo = _neverDoNotes(s.safetyNotes);
+    final trust = trustStatusFor(
+      explicit: s.trustStatus,
+      reviewedAt: s.reviewedAt,
+    );
+    final diy = s.diyLevel ?? diyLevelForRisk(s.riskLevel);
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -41,13 +47,15 @@ class SymptomDetailScreen extends StatelessWidget {
         RiskBadge(level: s.riskLevel),
         const SizedBox(height: 8),
         TrustDiyBadges(
-          trustStatus: TrustStatus.generalReference,
+          trustStatus: trust,
+          diyLevel: diy,
           manufacturerManualPriority: s.manufacturerManualPriority,
         ),
         if (s.manufacturerManualPriority) ...[
           const SizedBox(height: 12),
           const SafetyBanner(
-            message: '제조사 사용설명서의 점검·정비 주기를 우선하세요. 본 내용은 일반 참고용입니다.',
+            message:
+                '제조사 사용설명서의 점검·정비 주기를 우선하세요. 본 내용은 일반 참고용입니다. 증상만으로 고장을 확정하지 마세요.',
           ),
         ],
         if (showProminentSafety) ...[
@@ -61,11 +69,24 @@ class SymptomDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           const SafetyBanner(dense: true),
         ],
+        if (s.canMoveToSafePlace != null) ...[
+          const SizedBox(height: 12),
+          _block(
+            context,
+            '안전한 장소로 이동',
+            s.canMoveToSafePlace!
+                ? '상황이 허락하면 안전한 장소로 이동한 뒤 점검하세요.'
+                : '이동이 위험할 수 있습니다. 가능하면 정차·전원 차단 후 도움을 요청하세요.',
+          ),
+        ],
         const SizedBox(height: 16),
         if (s.symptoms.isNotEmpty) _list(context, '증상', s.symptoms),
         if (s.possibleCauses.isNotEmpty)
-          _list(context, '가능한 원인', s.possibleCauses),
-        if (s.checks.isNotEmpty) _list(context, '확인 사항', s.checks),
+          _list(context, '가능한 원인 (확정이 아님)', s.possibleCauses),
+        if (s.checks.isNotEmpty) _list(context, '사용자가 안전하게 확인할 항목', s.checks),
+        if (s.expertChecks.isNotEmpty)
+          _list(context, '전문가 점검 항목', s.expertChecks),
+        if (s.tellShop.isNotEmpty) _list(context, '정비소에 전달할 정보', s.tellShop),
         if (s.whenToStop != null) _block(context, '즉시 중단해야 할 때', s.whenToStop!),
         if (neverDo.isNotEmpty) _list(context, '하지 말아야 할 것', neverDo),
         if (s.safetyNotes != null && neverDo.isEmpty)

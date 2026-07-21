@@ -15,6 +15,7 @@ class InspectionEvaluator {
     int soonDays = 14,
     int soonKm = 500,
     double soonHours = 10,
+    bool whicheverFirst = true,
   }) {
     if (item.status == ScheduleStatus.completed) {
       return InspectionCondition.completed;
@@ -33,6 +34,14 @@ class InspectionEvaluator {
     final equipment = _find(data, item.equipmentId);
     if (equipment == null) {
       return InspectionCondition.insufficientInfo;
+    }
+
+    // 주행거리 주기가 있는데 자동차가 아니면 검토 필요
+    if (hasMileage && equipment is! Vehicle) {
+      return InspectionCondition.needsReview;
+    }
+    if (hasHours && equipment is! FarmMachine) {
+      return InspectionCondition.needsReview;
     }
 
     final n = now ?? DateTime.now();
@@ -79,11 +88,22 @@ class InspectionEvaluator {
       }
     }
 
-    if (dateOverdue || mileageOverdue || hoursOverdue) {
+    // whicheverFirst=true: 날짜/거리/시간 중 하나라도 도래하면 적용
+    // false: 날짜가 있으면 날짜만, 없으면 계기만
+    final overdue = whicheverFirst
+        ? (dateOverdue || mileageOverdue || hoursOverdue)
+        : (hasDate ? dateOverdue : (mileageOverdue || hoursOverdue));
+    final soon = whicheverFirst
+        ? (dateSoon || mileageSoon || hoursSoon)
+        : (hasDate ? dateSoon : (mileageSoon || hoursSoon));
+
+    if (overdue) {
       return InspectionCondition.overdue;
     }
-    if (dueToday) return InspectionCondition.dueToday;
-    if (dateSoon || mileageSoon || hoursSoon) {
+    if (dueToday && (whicheverFirst || hasDate)) {
+      return InspectionCondition.dueToday;
+    }
+    if (soon) {
       return InspectionCondition.soon;
     }
     if (hasDate || hasMileage || hasHours) {
@@ -125,6 +145,7 @@ class InspectionEvaluator {
       soonDays: settings.remindDaysSoon,
       soonKm: settings.remindKmSoon,
       soonHours: settings.remindHoursSoon,
+      whicheverFirst: rule.whicheverFirst,
     );
   }
 

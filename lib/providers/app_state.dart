@@ -614,6 +614,25 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<bool> hasPreImportBackup() async {
+    final local = _storage;
+    if (local is! LocalStorage) return false;
+    final backup = await local.loadPreImportBackup();
+    return backup != null;
+  }
+
+  /// 가져오기 직전 자동 백업으로 복원.
+  Future<bool> restorePreImportBackup() async {
+    final local = _storage;
+    if (local is! LocalStorage) return false;
+    final backup = await local.loadPreImportBackup();
+    if (backup == null) return false;
+    _data = backup.copyWith(schemaVersion: UserAppData.currentSchemaVersion);
+    await _persist();
+    notifyListeners();
+    return true;
+  }
+
   List<MaintenanceRecord> maintenanceFor(String equipmentId) =>
       _data.maintenanceRecords
           .where((r) => r.equipmentId == equipmentId)

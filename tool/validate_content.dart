@@ -153,6 +153,13 @@ void main() {
           (s.whenToStop == null || s.whenToStop!.isEmpty)) {
         errors.add('[symptom:${s.id}] 고위험 안전/중단 안내 누락');
       }
+      if (s.diyLevel == DiyLevel.visualCheck ||
+          s.diyLevel == DiyLevel.basicInspection) {
+        warnings.add('[symptom:${s.id}] 고위험에 낮은 자가정비 수준 지정');
+      }
+    }
+    if (s.reviewedAt == null) {
+      warnings.add('[symptom:${s.id}] 검토일 누락');
     }
   }
 

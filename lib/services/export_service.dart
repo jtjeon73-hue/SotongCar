@@ -101,6 +101,22 @@ class ExportService {
           error: '지원하지 않는 schemaVersion: $schema',
         );
       }
+      final provided = decoded['checksum'] as String? ?? '';
+      final computed = checksumFor(data);
+      if (provided.isNotEmpty && provided != computed) {
+        return BackupPreview(
+          schemaVersion: schema,
+          appName:
+              decoded['appName'] as String? ?? decoded['app'] as String? ?? '',
+          exportDate:
+              decoded['exportDate'] as String? ??
+              decoded['exportedAt'] as String?,
+          dataCounts: counts,
+          checksum: provided,
+          valid: false,
+          error: '체크섬이 일치하지 않습니다. 파일이 손상되었거나 변조되었을 수 있습니다.',
+        );
+      }
       return BackupPreview(
         schemaVersion: schema,
         appName:
@@ -109,7 +125,7 @@ class ExportService {
             decoded['exportDate'] as String? ??
             decoded['exportedAt'] as String?,
         dataCounts: counts,
-        checksum: decoded['checksum'] as String? ?? checksumFor(data),
+        checksum: provided.isNotEmpty ? provided : computed,
         valid: true,
       );
     } catch (e) {

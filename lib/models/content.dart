@@ -60,6 +60,8 @@ Map<String, dynamic> _baseContentJson({
   String? safetyNotes,
   bool manufacturerManualPriority = true,
   List<String> relatedIds = const [],
+  TrustStatus? trustStatus,
+  DiyLevel? diyLevel,
 }) => {
   'id': id,
   'title': title,
@@ -72,6 +74,8 @@ Map<String, dynamic> _baseContentJson({
   'safetyNotes': safetyNotes,
   'manufacturerManualPriority': manufacturerManualPriority,
   'relatedIds': relatedIds,
+  if (trustStatus != null) 'trustStatus': trustStatus.name,
+  if (diyLevel != null) 'diyLevel': diyLevel.name,
 };
 
 class KnowledgeArticle {
@@ -90,6 +94,8 @@ class KnowledgeArticle {
     this.safetyNotes,
     this.manufacturerManualPriority = true,
     this.relatedIds = const [],
+    this.trustStatus,
+    this.diyLevel,
   });
 
   final String id;
@@ -106,6 +112,8 @@ class KnowledgeArticle {
   final String? safetyNotes;
   final bool manufacturerManualPriority;
   final List<String> relatedIds;
+  final TrustStatus? trustStatus;
+  final DiyLevel? diyLevel;
 
   Map<String, dynamic> toJson() => {
     ..._baseContentJson(
@@ -120,6 +128,8 @@ class KnowledgeArticle {
       safetyNotes: safetyNotes,
       manufacturerManualPriority: manufacturerManualPriority,
       relatedIds: relatedIds,
+      trustStatus: trustStatus,
+      diyLevel: diyLevel,
     ),
     'body': body,
     'category': category,
@@ -155,6 +165,20 @@ class KnowledgeArticle {
       manufacturerManualPriority:
           json['manufacturerManualPriority'] as bool? ?? true,
       relatedIds: _stringList(json['relatedIds']),
+      trustStatus: json['trustStatus'] == null
+          ? null
+          : enumFromName(
+              TrustStatus.values,
+              json['trustStatus'] as String?,
+              TrustStatus.generalReference,
+            ),
+      diyLevel: json['diyLevel'] == null
+          ? null
+          : enumFromName(
+              DiyLevel.values,
+              json['diyLevel'] as String?,
+              DiyLevel.visualCheck,
+            ),
     );
   }
 }
@@ -346,6 +370,11 @@ class SymptomGuide {
     this.safetyNotes,
     this.manufacturerManualPriority = true,
     this.relatedIds = const [],
+    this.trustStatus,
+    this.diyLevel,
+    this.canMoveToSafePlace,
+    this.expertChecks = const [],
+    this.tellShop = const [],
   });
 
   final String id;
@@ -363,6 +392,11 @@ class SymptomGuide {
   final String? safetyNotes;
   final bool manufacturerManualPriority;
   final List<String> relatedIds;
+  final TrustStatus? trustStatus;
+  final DiyLevel? diyLevel;
+  final bool? canMoveToSafePlace;
+  final List<String> expertChecks;
+  final List<String> tellShop;
 
   Map<String, dynamic> toJson() => {
     ..._baseContentJson(
@@ -377,11 +411,16 @@ class SymptomGuide {
       safetyNotes: safetyNotes,
       manufacturerManualPriority: manufacturerManualPriority,
       relatedIds: relatedIds,
+      trustStatus: trustStatus,
+      diyLevel: diyLevel,
     ),
     'symptoms': symptoms,
     'possibleCauses': possibleCauses,
     'checks': checks,
     'whenToStop': whenToStop,
+    'canMoveToSafePlace': canMoveToSafePlace,
+    'expertChecks': expertChecks,
+    'tellShop': tellShop,
   };
 
   factory SymptomGuide.fromJson(Map<String, dynamic> json) {
@@ -412,6 +451,23 @@ class SymptomGuide {
       manufacturerManualPriority:
           json['manufacturerManualPriority'] as bool? ?? true,
       relatedIds: _stringList(json['relatedIds']),
+      trustStatus: json['trustStatus'] == null
+          ? null
+          : enumFromName(
+              TrustStatus.values,
+              json['trustStatus'] as String?,
+              TrustStatus.generalReference,
+            ),
+      diyLevel: json['diyLevel'] == null
+          ? null
+          : enumFromName(
+              DiyLevel.values,
+              json['diyLevel'] as String?,
+              DiyLevel.visualCheck,
+            ),
+      canMoveToSafePlace: json['canMoveToSafePlace'] as bool?,
+      expertChecks: _stringList(json['expertChecks']),
+      tellShop: _stringList(json['tellShop']),
     );
   }
 }

@@ -37,6 +37,46 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  Future<void> _restorePreImport() async {
+    final state = AppScope.of(context);
+    final has = await state.hasPreImportBackup();
+    if (!mounted) return;
+    if (!has) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('복원할 가져오기 직전 백업이 없습니다.')));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('직전 백업 복원'),
+        content: const Text('가져오기 직전에 저장된 데이터로 되돌립니다. 현재 데이터는 덮어씁니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('복원'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final restored = await state.restorePreImportBackup();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(restored ? '직전 백업으로 복원했습니다.' : '복원에 실패했습니다.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _runPreview() {
     final raw = _importCtrl.text.trim();
     if (raw.isEmpty) {
@@ -161,6 +201,19 @@ class _BackupScreenState extends State<BackupScreen> {
                       onPressed: _export,
                       icon: const Icon(Icons.copy),
                       label: const Text('클립보드로 내보내기'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Semantics(
+                  label: '가져오기 직전 자동 백업 복원',
+                  button: true,
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _restorePreImport,
+                      icon: const Icon(Icons.restore),
+                      label: const Text('가져오기 직전 백업 복원'),
                     ),
                   ),
                 ),

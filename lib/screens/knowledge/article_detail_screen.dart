@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/content.dart';
 import '../../models/enums.dart';
 import '../../services/content_catalog.dart';
+import '../../services/content_trust.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/risk_badge.dart';
 import '../../widgets/safety_banner.dart';
@@ -31,6 +32,8 @@ class ArticleDetailScreen extends StatelessWidget {
     final manualPriority = _manualPriorityOf(item);
     final showProminentSafety =
         risk == RiskLevel.high || risk == RiskLevel.critical;
+    final trust = _trustOf(item);
+    final diy = _diyOf(item, risk);
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -38,7 +41,8 @@ class ArticleDetailScreen extends StatelessWidget {
         ..._header(context, item),
         const SizedBox(height: 8),
         TrustDiyBadges(
-          trustStatus: TrustStatus.generalReference,
+          trustStatus: trust,
+          diyLevel: diy,
           manufacturerManualPriority: manualPriority,
         ),
         if (manualPriority) ...[
@@ -62,6 +66,23 @@ class ArticleDetailScreen extends StatelessWidget {
         ..._body(context, item),
       ],
     );
+  }
+
+  TrustStatus _trustOf(Object item) {
+    if (item is KnowledgeArticle) {
+      return trustStatusFor(
+        explicit: item.trustStatus,
+        reviewedAt: item.reviewedAt,
+      );
+    }
+    return TrustStatus.generalReference;
+  }
+
+  DiyLevel _diyOf(Object item, RiskLevel? risk) {
+    if (item is KnowledgeArticle && item.diyLevel != null) {
+      return item.diyLevel!;
+    }
+    return diyLevelForRisk(risk);
   }
 
   List<Widget> _header(BuildContext context, Object item) {

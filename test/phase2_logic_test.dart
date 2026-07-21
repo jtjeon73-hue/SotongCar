@@ -146,6 +146,34 @@ void main() {
         InspectionCondition.dueToday,
       );
     });
+
+    test('먼저 도래(whicheverFirst) — 거리만 초과해도 기한 초과', () {
+      final data = UserAppData(vehicles: [_v(mileage: 12000)]);
+      final item = MaintenanceScheduleItem(
+        id: 's',
+        equipmentId: 'v1',
+        title: '오일',
+        dueAt: DateTime.now().add(const Duration(days: 60)),
+        dueMileage: 10000,
+      );
+      expect(
+        evaluator.evaluateSchedule(
+          item: item,
+          data: data,
+          whicheverFirst: true,
+        ),
+        InspectionCondition.overdue,
+      );
+      // 날짜만 보면 아직 남음 → whicheverFirst=false 이면 정상/예정
+      expect(
+        evaluator.evaluateSchedule(
+          item: item,
+          data: data,
+          whicheverFirst: false,
+        ),
+        isNot(InspectionCondition.overdue),
+      );
+    });
   });
 
   group('정비 완료 워크플로', () {
@@ -322,6 +350,18 @@ void main() {
       );
       final bad = const ExportService().preview('{');
       expect(bad.valid, isFalse);
+    });
+
+    test('체크섬 불일치 거부', () {
+      final data = UserAppData(vehicles: [_v()]);
+      final raw = const ExportService().exportJson(data);
+      final broken = raw.replaceFirstMapped(
+        RegExp(r'"checksum":\s*"[^"]+"'),
+        (m) => '"checksum": "deadbeef"',
+      );
+      final preview = const ExportService().preview(broken);
+      expect(preview.valid, isFalse);
+      expect(preview.error, contains('체크섬'));
     });
 
     test('schemaVersion 1 마이그레이션', () {
