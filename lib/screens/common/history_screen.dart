@@ -6,6 +6,7 @@ import '../../models/equipment.dart';
 import '../../models/maintenance.dart';
 import '../../theme/brand_colors.dart';
 import '../../widgets/app_scope.dart';
+import '../../widgets/complete_maintenance_dialog.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/section_header.dart';
 
@@ -19,6 +20,7 @@ class HistoryScreen extends StatelessWidget {
       ..sort((a, b) => b.performedAt.compareTo(a.performedAt));
     final money = NumberFormat.currency(locale: 'ko_KR', symbol: '₩');
     final dateFmt = DateFormat('yyyy.MM.dd');
+    final fmt = NumberFormat('#,###');
 
     return Column(
       children: [
@@ -28,16 +30,26 @@ class HistoryScreen extends StatelessWidget {
             title: '정비 이력',
             subtitle: '${records.length}건',
             icon: Icons.history,
-            actionLabel: '추가',
-            onAction: () => _editRecord(context, null),
+            actionLabel: '정비 완료 등록',
+            onAction: () => _completeNew(context),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => _editRecord(context, null),
+              child: const Text('간단 기록 추가 (레거시)'),
+            ),
           ),
         ),
         Expanded(
           child: records.isEmpty
               ? EmptyState(
                   message: '정비 이력이 없습니다.',
-                  actionLabel: '첫 기록 추가',
-                  onAction: () => _editRecord(context, null),
+                  actionLabel: '정비 완료 등록',
+                  onAction: () => _completeNew(context),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -51,15 +63,34 @@ class HistoryScreen extends StatelessWidget {
                         break;
                       }
                     }
+                    final meter = <String>[
+                      if (r.mileageAtService != null)
+                        '${fmt.format(r.mileageAtService)} km',
+                      if (r.hoursAtService != null)
+                        '${r.hoursAtService!.toStringAsFixed(1)} h',
+                    ];
+                    final next = <String>[
+                      if (r.nextDueAt != null)
+                        '다음 ${dateFmt.format(r.nextDueAt!)}',
+                      if (r.nextDueMileage != null)
+                        '다음 ${fmt.format(r.nextDueMileage)} km',
+                      if (r.nextDueHours != null)
+                        '다음 ${r.nextDueHours!.toStringAsFixed(1)} h',
+                    ];
+                    final subtitleParts = <String>[
+                      dateFmt.format(r.performedAt),
+                      if (eq != null) eq.displayName,
+                      if (meter.isNotEmpty) meter.join(' · '),
+                      if (r.cost > 0) money.format(r.cost),
+                      if (r.parts.isNotEmpty) '부품: ${r.parts.join(', ')}',
+                      if (next.isNotEmpty) next.join(' · '),
+                    ];
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         title: Text(r.title),
-                        subtitle: Text(
-                          '${dateFmt.format(r.performedAt)}'
-                          '${eq != null ? ' · ${eq.displayName}' : ''}'
-                          '${r.cost > 0 ? ' · ${money.format(r.cost)}' : ''}',
-                        ),
+                        subtitle: Text(subtitleParts.join(' · ')),
+                        isThreeLine: subtitleParts.length > 3,
                         trailing: PopupMenuButton<String>(
                           onSelected: (a) async {
                             if (a == 'edit') {
@@ -105,6 +136,18 @@ class HistoryScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _completeNew(BuildContext context) async {
+    final state = AppScope.of(context);
+    if (state.allEquipment.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('먼저 장비를 등록하세요.')));
+      return;
+    }
+    final id = state.selectedEquipmentId ?? state.allEquipment.first.id;
+    await CompleteMaintenanceDialog.show(context, equipmentId: id);
   }
 
   Future<void> _editRecord(
@@ -282,6 +325,9 @@ class _MaintenanceFormDialogState extends State<_MaintenanceFormDialog> {
                 mileageAtService: e?.mileageAtService,
                 hoursAtService: e?.hoursAtService,
                 parts: e?.parts ?? const [],
+                nextDueAt: e?.nextDueAt,
+                nextDueMileage: e?.nextDueMileage,
+                nextDueHours: e?.nextDueHours,
               ),
             );
           },

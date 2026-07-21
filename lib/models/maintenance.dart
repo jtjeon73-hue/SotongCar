@@ -186,10 +186,15 @@ class MaintenanceScheduleItem {
     this.dueMileage,
     this.dueHours,
     this.relatedConsumableId,
+    this.ruleId,
     this.memo,
     this.completedAt,
     this.category,
     this.isConsumable = false,
+    this.originalDueAt,
+    this.deferredReason,
+    this.eventType,
+    this.maintenanceRecordId,
   });
 
   final String id;
@@ -200,10 +205,15 @@ class MaintenanceScheduleItem {
   final int? dueMileage;
   final double? dueHours;
   final String? relatedConsumableId;
+  final String? ruleId;
   final String? memo;
   final DateTime? completedAt;
   final String? category;
   final bool isConsumable;
+  final DateTime? originalDueAt;
+  final String? deferredReason;
+  final ScheduleEventType? eventType;
+  final String? maintenanceRecordId;
 
   MaintenanceScheduleItem copyWith({
     String? id,
@@ -214,10 +224,15 @@ class MaintenanceScheduleItem {
     int? dueMileage,
     double? dueHours,
     String? relatedConsumableId,
+    String? ruleId,
     String? memo,
     DateTime? completedAt,
     String? category,
     bool? isConsumable,
+    DateTime? originalDueAt,
+    String? deferredReason,
+    ScheduleEventType? eventType,
+    String? maintenanceRecordId,
   }) {
     return MaintenanceScheduleItem(
       id: id ?? this.id,
@@ -228,10 +243,15 @@ class MaintenanceScheduleItem {
       dueMileage: dueMileage ?? this.dueMileage,
       dueHours: dueHours ?? this.dueHours,
       relatedConsumableId: relatedConsumableId ?? this.relatedConsumableId,
+      ruleId: ruleId ?? this.ruleId,
       memo: memo ?? this.memo,
       completedAt: completedAt ?? this.completedAt,
       category: category ?? this.category,
       isConsumable: isConsumable ?? this.isConsumable,
+      originalDueAt: originalDueAt ?? this.originalDueAt,
+      deferredReason: deferredReason ?? this.deferredReason,
+      eventType: eventType ?? this.eventType,
+      maintenanceRecordId: maintenanceRecordId ?? this.maintenanceRecordId,
     );
   }
 
@@ -244,10 +264,15 @@ class MaintenanceScheduleItem {
     'dueMileage': dueMileage,
     'dueHours': dueHours,
     'relatedConsumableId': relatedConsumableId,
+    'ruleId': ruleId,
     'memo': memo,
     'completedAt': completedAt?.toIso8601String(),
     'category': category,
     'isConsumable': isConsumable,
+    'originalDueAt': originalDueAt?.toIso8601String(),
+    'deferredReason': deferredReason,
+    'eventType': eventType?.name,
+    'maintenanceRecordId': maintenanceRecordId,
   };
 
   factory MaintenanceScheduleItem.fromJson(Map<String, dynamic> json) {
@@ -264,10 +289,21 @@ class MaintenanceScheduleItem {
       dueMileage: json['dueMileage'] as int?,
       dueHours: (json['dueHours'] as num?)?.toDouble(),
       relatedConsumableId: json['relatedConsumableId'] as String?,
+      ruleId: json['ruleId'] as String?,
       memo: json['memo'] as String?,
       completedAt: DateTime.tryParse(json['completedAt'] as String? ?? ''),
       category: json['category'] as String?,
       isConsumable: json['isConsumable'] as bool? ?? false,
+      originalDueAt: DateTime.tryParse(json['originalDueAt'] as String? ?? ''),
+      deferredReason: json['deferredReason'] as String?,
+      eventType: json['eventType'] == null
+          ? null
+          : enumFromName(
+              ScheduleEventType.values,
+              json['eventType'] as String?,
+              ScheduleEventType.manual,
+            ),
+      maintenanceRecordId: json['maintenanceRecordId'] as String?,
     );
   }
 }

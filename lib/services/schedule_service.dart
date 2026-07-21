@@ -4,6 +4,7 @@ import '../models/enums.dart';
 import '../models/equipment.dart';
 import '../models/maintenance.dart';
 import 'content_catalog.dart';
+import 'inspection_evaluator.dart';
 
 /// 정비·소모품 예정/기한초과 계산.
 class ScheduleService {
@@ -116,20 +117,13 @@ class ScheduleService {
         item.status == ScheduleStatus.deferred) {
       return item.status;
     }
-    final n = now ?? DateTime.now();
-    if (item.dueAt != null && item.dueAt!.isBefore(n)) {
+    final condition = const InspectionEvaluator().evaluateSchedule(
+      item: item,
+      data: data,
+      now: now,
+    );
+    if (condition == InspectionCondition.overdue) {
       return ScheduleStatus.overdue;
-    }
-    final equipment = _findEquipment(data, item.equipmentId);
-    if (equipment is Vehicle && item.dueMileage != null) {
-      if (equipment.currentMileage >= item.dueMileage!) {
-        return ScheduleStatus.overdue;
-      }
-    }
-    if (equipment is FarmMachine && item.dueHours != null) {
-      if (equipment.currentHours >= item.dueHours!) {
-        return ScheduleStatus.overdue;
-      }
     }
     return ScheduleStatus.upcoming;
   }

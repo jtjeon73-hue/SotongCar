@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import 'app.dart';
 import 'providers/app_state.dart';
@@ -7,6 +9,9 @@ import 'widgets/brand_logo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    SemanticsBinding.instance.ensureSemantics();
+  }
   final appState = AppState();
   runApp(_Bootstrap(appState: appState));
   await appState.init();

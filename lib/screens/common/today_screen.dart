@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/enums.dart';
-import '../../theme/brand_colors.dart';
+import '../../models/maintenance.dart';
 import '../../widgets/app_scope.dart';
+import '../../widgets/complete_maintenance_dialog.dart';
+import '../../widgets/condition_badge.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/section_header.dart';
 
@@ -15,8 +17,6 @@ class TodayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final items = state.todayItems;
-    final overdue = state.overdueItems;
-    final soon = state.dueWithin7Days;
     final dateFmt = DateFormat('yyyy.MM.dd');
 
     return ListView(
@@ -34,72 +34,163 @@ class TodayScreen extends StatelessWidget {
             actionLabel: '캘린더 보기',
             onAction: () => context.go('/calendar'),
           )
-        else ...[
-          if (overdue.isNotEmpty) ...[
-            Text(
-              '기한 초과 (${overdue.length})',
-              style: Theme.of(
+        else
+          ...items.map((s) {
+            final cond = state.evaluator.evaluateSchedule(
+              item: s,
+              data: state.data,
+            );
+            return _ScheduleCard(
+              item: s,
+              condition: cond,
+              subtitle: s.dueAt != null
+                  ? '기한 ${dateFmt.format(s.dueAt!)}'
+                  : (s.category ?? s.status.labelKo),
+              onComplete: () => CompleteMaintenanceDialog.show(
                 context,
-              ).textTheme.titleMedium?.copyWith(color: BrandColors.danger),
-            ),
-            const SizedBox(height: 8),
-            ...overdue.map(
-              (s) => _ScheduleCard(
+                equipmentId: s.equipmentId,
                 title: s.title,
-                subtitle: s.dueAt != null
-                    ? '기한 ${dateFmt.format(s.dueAt!)}'
-                    : s.status.labelKo,
-                accent: BrandColors.danger,
+                scheduleId: s.id,
+                ruleId: s.ruleId,
+                category: s.category,
+                consumableId: s.relatedConsumableId,
               ),
-            ),
-            const SizedBox(height: 20),
-          ],
-          if (soon.isNotEmpty) ...[
-            Text(
-              '7일 이내 (${soon.length})',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(color: BrandColors.warning),
-            ),
-            const SizedBox(height: 8),
-            ...soon.map(
-              (s) => _ScheduleCard(
-                title: s.title,
-                subtitle: s.dueAt != null
-                    ? dateFmt.format(s.dueAt!)
-                    : s.category ?? '예정',
-                accent: BrandColors.warning,
-              ),
-            ),
-          ],
-        ],
+              onDefer: () => _defer(context, s),
+            );
+          }),
       ],
     );
+  }
+
+  Future<void> _defer(BuildContext context, MaintenanceScheduleItem s) async {
+    final reasonCtrl = TextEditingController();
+    var newDue = (s.dueAt ?? DateTime.now()).add(const Duration(days: 7));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('일정 연기'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('새 기한'),
+                subtitle: Text(DateFormat('yyyy.MM.dd').format(newDue)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: newDue,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+                  );
+                  if (picked != null) setLocal(() => newDue = picked);
+                },
+              ),
+              TextField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(labelText: '연기 사유'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (reasonCtrl.text.trim().isEmpty) return;
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('연기'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await AppScope.of(
+        context,
+      ).deferSchedule(s.id, newDueAt: newDue, reason: reasonCtrl.text.trim());
+    }
   }
 }
 
 class _ScheduleCard extends StatelessWidget {
   const _ScheduleCard({
-    required this.title,
+    required this.item,
+    required this.condition,
     required this.subtitle,
-    required this.accent,
+    required this.onComplete,
+    required this.onDefer,
   });
 
-  final String title;
+  final MaintenanceScheduleItem item;
+  final InspectionCondition condition;
   final String subtitle;
-  final Color accent;
+  final VoidCallback onComplete;
+  final VoidCallback onDefer;
 
   @override
   Widget build(BuildContext context) {
+    final accent = ConditionBadge.colorOf(condition);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: accent.withValues(alpha: 0.12),
-          child: Icon(Icons.event, color: accent, size: 20),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: CircleAvatar(
+                backgroundColor: accent.withValues(alpha: 0.12),
+                child: Icon(
+                  ConditionBadge.iconOf(condition),
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              title: Text(item.title),
+              subtitle: Text(subtitle),
+              trailing: ConditionBadge(condition: condition, dense: true),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  Semantics(
+                    label: '정비 완료',
+                    button: true,
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton.tonalIcon(
+                        onPressed: onComplete,
+                        icon: const Icon(Icons.check, size: 18),
+                        label: const Text('완료'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    label: '일정 연기',
+                    button: true,
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: onDefer,
+                        icon: const Icon(Icons.schedule, size: 18),
+                        label: const Text('연기'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        title: Text(title),
-        subtitle: Text(subtitle),
       ),
     );
   }

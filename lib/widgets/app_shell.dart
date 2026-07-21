@@ -8,6 +8,7 @@ import '../navigation/menu_items.dart';
 import '../theme/brand_colors.dart';
 import 'app_scope.dart';
 import 'brand_logo.dart';
+import 'offline_notice_banner.dart';
 
 /// 반응형 앱 셸: 데스크톱 사이드바 / 모바일 드로어+하단 네비.
 class AppShell extends StatefulWidget {
@@ -100,6 +101,7 @@ class _AppShellState extends State<AppShell> {
                   onMenu: () => _scaffoldKey.currentState?.openDrawer(),
                   onOverdueTap: () => context.go('/today'),
                 ),
+                const OfflineNoticeBanner(compact: true),
                 Expanded(child: widget.child),
               ],
             ),

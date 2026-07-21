@@ -128,6 +128,42 @@ void main() {
     }
   }
 
+  // 단정적 고장진단 표현
+  final badPhrases = ['고장입니다', '확진', '무조건 교체', '반드시 이 부품'];
+  for (final a in catalog.allArticles) {
+    final text = '${a.title}${a.description}${a.body}';
+    for (final p in badPhrases) {
+      if (text.contains(p)) {
+        errors.add('[article:${a.id}] 단정적 표현: $p');
+      }
+    }
+    if (a.reviewedAt == null) {
+      warnings.add('[article:${a.id}] 검토일 누락');
+    }
+  }
+  for (final s in catalog.allSymptoms) {
+    final text = '${s.title}${s.description}${s.possibleCauses.join()}';
+    for (final p in badPhrases) {
+      if (text.contains(p)) {
+        errors.add('[symptom:${s.id}] 단정적 표현: $p');
+      }
+    }
+    if (s.riskLevel == RiskLevel.high || s.riskLevel == RiskLevel.critical) {
+      if ((s.safetyNotes == null || s.safetyNotes!.isEmpty) &&
+          (s.whenToStop == null || s.whenToStop!.isEmpty)) {
+        errors.add('[symptom:${s.id}] 고위험 안전/중단 안내 누락');
+      }
+    }
+  }
+
+  for (final c in catalog.allConsumables) {
+    if ((c.intervalKm != null && c.intervalKm! <= 0) ||
+        (c.intervalMonths != null && c.intervalMonths! <= 0) ||
+        (c.intervalHours != null && c.intervalHours! <= 0)) {
+      errors.add('[consumable:${c.id}] 잘못된 주기(0 또는 음수)');
+    }
+  }
+
   // Related ID validity (soft: only error if related starts with known prefixes)
   final knownPrefixes = [
     'va-',

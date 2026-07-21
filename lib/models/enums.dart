@@ -49,6 +49,50 @@ enum Season {
 
 enum ScheduleStatus { upcoming, overdue, completed, deferred }
 
+/// 점검 항목의 실사용 판정 상태.
+enum InspectionCondition {
+  normal,
+  scheduled,
+  soon,
+  dueToday,
+  overdue,
+  deferred,
+  completed,
+  insufficientInfo,
+  needsReview,
+}
+
+/// 자가정비 가능 수준.
+enum DiyLevel {
+  visualCheck,
+  basicInspection,
+  toolsRequired,
+  professionalRecommended,
+  diyProhibited,
+}
+
+/// 콘텐츠 신뢰·검토 상태.
+enum TrustStatus {
+  reviewed,
+  generalReference,
+  manufacturerConfirmNeeded,
+  needsLatestCheck,
+}
+
+enum MeterKind { mileage, hours }
+
+enum ScheduleEventType {
+  vehicleInspection,
+  farmInspection,
+  insurance,
+  vehicleExam,
+  maintenanceBooking,
+  farmingSeason,
+  longStorage,
+  checklist,
+  manual,
+}
+
 extension EquipmentCategoryX on EquipmentCategory {
   String get labelKo => switch (this) {
     EquipmentCategory.vehicle => '자동차',
@@ -143,6 +187,51 @@ extension ScheduleStatusX on ScheduleStatus {
     ScheduleStatus.overdue => '기한 초과',
     ScheduleStatus.completed => '완료',
     ScheduleStatus.deferred => '연기',
+  };
+}
+
+extension InspectionConditionX on InspectionCondition {
+  String get labelKo => switch (this) {
+    InspectionCondition.normal => '정상',
+    InspectionCondition.scheduled => '예정',
+    InspectionCondition.soon => '임박',
+    InspectionCondition.dueToday => '오늘 점검',
+    InspectionCondition.overdue => '기한 초과',
+    InspectionCondition.deferred => '사용자 연기',
+    InspectionCondition.completed => '완료',
+    InspectionCondition.insufficientInfo => '정보 부족',
+    InspectionCondition.needsReview => '검토 필요',
+  };
+
+  String get iconHint => switch (this) {
+    InspectionCondition.normal => 'check_circle',
+    InspectionCondition.scheduled => 'event',
+    InspectionCondition.soon => 'warning_amber',
+    InspectionCondition.dueToday => 'today',
+    InspectionCondition.overdue => 'error',
+    InspectionCondition.deferred => 'schedule',
+    InspectionCondition.completed => 'task_alt',
+    InspectionCondition.insufficientInfo => 'help_outline',
+    InspectionCondition.needsReview => 'priority_high',
+  };
+}
+
+extension DiyLevelX on DiyLevel {
+  String get labelKo => switch (this) {
+    DiyLevel.visualCheck => '운전자 육안확인 가능',
+    DiyLevel.basicInspection => '기본 점검 가능',
+    DiyLevel.toolsRequired => '적절한 공구와 지식 필요',
+    DiyLevel.professionalRecommended => '전문가 정비 권장',
+    DiyLevel.diyProhibited => '자가작업 금지',
+  };
+}
+
+extension TrustStatusX on TrustStatus {
+  String get labelKo => switch (this) {
+    TrustStatus.reviewed => '검토 완료',
+    TrustStatus.generalReference => '일반 참고',
+    TrustStatus.manufacturerConfirmNeeded => '제조사 확인 필요',
+    TrustStatus.needsLatestCheck => '최신 확인 필요',
   };
 }
 

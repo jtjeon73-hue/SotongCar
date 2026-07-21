@@ -83,6 +83,18 @@ abstract final class AppMenus {
         route: '/costs',
         icon: Icons.payments_outlined,
       ),
+      MenuItem(
+        id: 'rules',
+        title: '맞춤 점검주기',
+        route: '/rules',
+        icon: Icons.rule_folder_outlined,
+      ),
+      MenuItem(
+        id: 'backup',
+        title: '백업·복원',
+        route: '/backup',
+        icon: Icons.backup_outlined,
+      ),
       MenuItem(id: 'search', title: '검색', route: '/search', icon: Icons.search),
     ],
   );

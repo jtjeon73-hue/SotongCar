@@ -9,6 +9,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/risk_badge.dart';
 import '../../widgets/safety_banner.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/trust_diy_badges.dart';
 
 class ArticleDetailScreen extends StatelessWidget {
   const ArticleDetailScreen({super.key, required this.id});
@@ -26,12 +27,37 @@ class ArticleDetailScreen extends StatelessWidget {
       );
     }
 
+    final risk = _riskOf(item);
+    final manualPriority = _manualPriorityOf(item);
+    final showProminentSafety =
+        risk == RiskLevel.high || risk == RiskLevel.critical;
+
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         ..._header(context, item),
-        const SizedBox(height: 12),
-        const SafetyBanner(dense: true),
+        const SizedBox(height: 8),
+        TrustDiyBadges(
+          trustStatus: TrustStatus.generalReference,
+          manufacturerManualPriority: manualPriority,
+        ),
+        if (manualPriority) ...[
+          const SizedBox(height: 12),
+          const SafetyBanner(
+            message: '제조사 사용설명서의 점검·정비 주기를 우선하세요. 본 내용은 일반 참고용입니다.',
+          ),
+        ],
+        if (showProminentSafety) ...[
+          const SizedBox(height: 12),
+          SafetyBanner(
+            message: risk == RiskLevel.critical
+                ? '위험: 즉시 작업을 중단하고 전문가·제조사 지침을 확인하세요.'
+                : '주의: 안전 수칙을 반드시 지키고, 확신이 없으면 전문가에게 맡기세요.',
+          ),
+        ] else ...[
+          const SizedBox(height: 12),
+          const SafetyBanner(dense: true),
+        ],
         const SizedBox(height: 20),
         ..._body(context, item),
       ],
@@ -244,5 +270,17 @@ class ArticleDetailScreen extends StatelessWidget {
     if (item is HourSchedule) return item.riskLevel;
     if (item is SeasonalGuide) return item.riskLevel;
     return null;
+  }
+
+  bool _manualPriorityOf(Object item) {
+    if (item is KnowledgeArticle) return item.manufacturerManualPriority;
+    if (item is Consumable) return item.manufacturerManualPriority;
+    if (item is ToolGuide) return item.manufacturerManualPriority;
+    if (item is SafetyGuide) return item.manufacturerManualPriority;
+    if (item is GlossaryTerm) return item.manufacturerManualPriority;
+    if (item is MileageSchedule) return item.manufacturerManualPriority;
+    if (item is HourSchedule) return item.manufacturerManualPriority;
+    if (item is SeasonalGuide) return item.manufacturerManualPriority;
+    return true;
   }
 }

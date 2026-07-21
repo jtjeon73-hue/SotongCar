@@ -82,8 +82,20 @@ firebase deploy --only hosting --project sotong-car
 
 **제조사 사용설명서·정비지침을 항상 우선**합니다. 본 사이트의 주기는 참고값입니다.
 
-## 향후 방향
+## 2차 고도화 요약
 
-- Firebase Authentication + Firestore (`AppStorage` 교체)
-- 푸시/모바일 알림 (`NotificationService` 인터페이스 분리 예정)
-- 사진 첨부 체크리스트
+- 장비별 맞춤 점검주기 (`/rules`)
+- 정상·예정·임박·오늘·초과·정보부족 등 상태 판정
+- 정비 완료 시 다음 일정 자동 생성
+- 주행거리·사용시간 변경이력과 감소 예외 사유
+- 계절·농번기 추천, 캘린더 필터·연기·완료
+- JSON 백업 `schemaVersion`·체크섬·미리보기·병합/교체
+- Playwright E2E (`e2e/`) — 5종 뷰포트
+
+## 로컬 E2E
+
+```bash
+flutter build web --release
+python tool/serve_web.py 4173
+cd e2e && npm install && npx playwright test
+```

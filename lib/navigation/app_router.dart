@@ -1,11 +1,13 @@
 import 'package:go_router/go_router.dart';
 
 import '../models/enums.dart';
+import '../screens/common/backup_screen.dart';
 import '../screens/common/calendar_screen.dart';
 import '../screens/common/costs_screen.dart';
 import '../screens/common/dashboard_screen.dart';
 import '../screens/common/equipment_screen.dart';
 import '../screens/common/history_screen.dart';
+import '../screens/common/rules_screen.dart';
 import '../screens/common/search_screen.dart';
 import '../screens/common/today_screen.dart';
 import '../screens/farm/farm_home_screen.dart';
@@ -50,6 +52,14 @@ GoRouter createAppRouter({String initialLocation = '/dashboard'}) {
           GoRoute(
             path: '/costs',
             builder: (context, state) => const CostsScreen(),
+          ),
+          GoRoute(
+            path: '/rules',
+            builder: (context, state) => const RulesScreen(),
+          ),
+          GoRoute(
+            path: '/backup',
+            builder: (context, state) => const BackupScreen(),
           ),
           GoRoute(
             path: '/search',

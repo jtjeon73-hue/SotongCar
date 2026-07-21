@@ -33,6 +33,11 @@ migrate_working_dir/
 /build/
 /coverage/
 .firebase/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+e2e/package-lock.json
+
 
 # Symbolication related
 app.*.symbols

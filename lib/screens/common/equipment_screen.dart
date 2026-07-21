@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/enums.dart';
@@ -7,6 +8,7 @@ import '../../models/equipment.dart';
 import '../../theme/brand_colors.dart';
 import '../../widgets/app_scope.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/meter_update_dialog.dart';
 import '../../widgets/section_header.dart';
 
 class EquipmentScreen extends StatefulWidget {
@@ -50,18 +52,41 @@ class _EquipmentScreenState extends State<EquipmentScreen>
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => _exportJson(context),
-                icon: const Icon(Icons.upload_file, size: 18),
-                label: const Text('내보내기'),
+              Semantics(
+                label: '맞춤 점검주기',
+                button: true,
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.go('/rules'),
+                    icon: const Icon(Icons.rule_folder_outlined, size: 18),
+                    label: const Text('점검주기'),
+                  ),
+                ),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => _importJson(context),
-                icon: const Icon(Icons.download, size: 18),
-                label: const Text('가져오기'),
+              Semantics(
+                label: '백업 복원',
+                button: true,
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.go('/backup'),
+                    icon: const Icon(Icons.backup_outlined, size: 18),
+                    label: const Text('백업·복원'),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: () => _exportJson(context),
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('빠른 내보내기'),
+                ),
               ),
             ],
           ),
@@ -195,90 +220,11 @@ class _EquipmentScreenState extends State<EquipmentScreen>
   }
 
   Future<void> _updateMileage(BuildContext context, Vehicle v) async {
-    final ctrl = TextEditingController(text: '${v.currentMileage}');
-    final formKey = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('주행거리 수정'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: ctrl,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: '현재 주행거리 (km)',
-              suffixText: 'km',
-            ),
-            validator: (v) {
-              if (v == null || v.isEmpty) return '값을 입력하세요';
-              final n = int.tryParse(v);
-              if (n == null || n < 0) return '올바른 숫자를 입력하세요';
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
-            },
-            child: const Text('저장'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      await AppScope.of(context).updateMileage(v.id, int.parse(ctrl.text));
-    }
+    await MeterUpdateDialog.show(context, v);
   }
 
   Future<void> _updateHours(BuildContext context, FarmMachine m) async {
-    final ctrl = TextEditingController(text: m.currentHours.toString());
-    final formKey = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('사용시간 수정'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: ctrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: '현재 사용시간 (h)',
-              suffixText: 'h',
-            ),
-            validator: (v) {
-              if (v == null || v.isEmpty) return '값을 입력하세요';
-              final n = double.tryParse(v);
-              if (n == null || n < 0) return '올바른 숫자를 입력하세요';
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
-            },
-            child: const Text('저장'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      await AppScope.of(context).updateHours(m.id, double.parse(ctrl.text));
-    }
+    await MeterUpdateDialog.show(context, m);
   }
 
   Future<void> _exportJson(BuildContext context) async {
@@ -288,68 +234,6 @@ class _EquipmentScreenState extends State<EquipmentScreen>
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('JSON을 클립보드에 복사했습니다.')));
-    }
-  }
-
-  Future<void> _importJson(BuildContext context) async {
-    final ctrl = TextEditingController();
-    var replace = false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('JSON 가져오기'),
-          content: SizedBox(
-            width: 480,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: ctrl,
-                  maxLines: 8,
-                  decoration: const InputDecoration(
-                    hintText: '내보낸 JSON을 붙여넣으세요',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                CheckboxListTile(
-                  value: replace,
-                  onChanged: (v) => setLocal(() => replace = v ?? false),
-                  title: const Text('기존 데이터 대체'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('취소'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('가져오기'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok == true && ctrl.text.trim().isNotEmpty && context.mounted) {
-      try {
-        await AppScope.of(context).importJson(ctrl.text, replace: replace);
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('가져오기가 완료되었습니다.')));
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('가져오기 실패: $e')));
-        }
-      }
     }
   }
 }
@@ -497,6 +381,8 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
   late VehicleType _type;
   late FuelType _fuel;
   late TransmissionType _trans;
+  DateTime? _inspectionDueAt;
+  DateTime? _insuranceExpiresAt;
 
   @override
   void initState() {
@@ -510,6 +396,8 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
     _type = e?.vehicleType ?? VehicleType.passenger;
     _fuel = e?.fuelType ?? FuelType.gasoline;
     _trans = e?.transmission ?? TransmissionType.automatic;
+    _inspectionDueAt = e?.inspectionDueAt;
+    _insuranceExpiresAt = e?.insuranceExpiresAt;
   }
 
   @override
@@ -612,6 +500,74 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
                       .toList(),
                   onChanged: (v) => setState(() => _trans = v!),
                 ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('검사 만료일'),
+                  subtitle: Text(
+                    _inspectionDueAt != null
+                        ? DateFormat('yyyy.MM.dd').format(_inspectionDueAt!)
+                        : '미설정',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_inspectionDueAt != null)
+                        IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () =>
+                              setState(() => _inspectionDueAt = null),
+                        ),
+                      const Icon(Icons.calendar_today),
+                    ],
+                  ),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _inspectionDueAt ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now().add(
+                        const Duration(days: 365 * 10),
+                      ),
+                    );
+                    if (picked != null) {
+                      setState(() => _inspectionDueAt = picked);
+                    }
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('보험 만료일'),
+                  subtitle: Text(
+                    _insuranceExpiresAt != null
+                        ? DateFormat('yyyy.MM.dd').format(_insuranceExpiresAt!)
+                        : '미설정',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_insuranceExpiresAt != null)
+                        IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () =>
+                              setState(() => _insuranceExpiresAt = null),
+                        ),
+                      const Icon(Icons.calendar_today),
+                    ],
+                  ),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _insuranceExpiresAt ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now().add(
+                        const Duration(days: 365 * 10),
+                      ),
+                    );
+                    if (picked != null) {
+                      setState(() => _insuranceExpiresAt = picked);
+                    }
+                  },
+                ),
               ],
             ),
           ),
@@ -640,8 +596,8 @@ class _VehicleFormDialogState extends State<_VehicleFormDialog> {
                 currentMileage: int.parse(_mileage.text),
                 registeredAt: e?.registeredAt ?? DateTime.now(),
                 lastInspectionAt: e?.lastInspectionAt,
-                inspectionDueAt: e?.inspectionDueAt,
-                insuranceExpiresAt: e?.insuranceExpiresAt,
+                inspectionDueAt: _inspectionDueAt,
+                insuranceExpiresAt: _insuranceExpiresAt,
                 memo: e?.memo,
               ),
             );
@@ -670,8 +626,10 @@ class _FarmFormDialogState extends State<_FarmFormDialog> {
   late final TextEditingController _model;
   late final TextEditingController _year;
   late final TextEditingController _hours;
+  late final TextEditingController _storage;
   late FarmMachineType _type;
   late FuelType _fuel;
+  late Set<Season> _workSeasons;
 
   @override
   void initState() {
@@ -682,8 +640,10 @@ class _FarmFormDialogState extends State<_FarmFormDialog> {
     _model = TextEditingController(text: e?.model ?? '');
     _year = TextEditingController(text: '${e?.year ?? DateTime.now().year}');
     _hours = TextEditingController(text: '${e?.currentHours ?? 0}');
+    _storage = TextEditingController(text: e?.storagePlace ?? '');
     _type = e?.farmMachineType ?? FarmMachineType.tractor;
     _fuel = e?.fuelType ?? FuelType.diesel;
+    _workSeasons = {...(e?.workSeasons ?? const <Season>[])};
   }
 
   @override
@@ -693,6 +653,7 @@ class _FarmFormDialogState extends State<_FarmFormDialog> {
     _model.dispose();
     _year.dispose();
     _hours.dispose();
+    _storage.dispose();
     super.dispose();
   }
 
@@ -775,6 +736,43 @@ class _FarmFormDialogState extends State<_FarmFormDialog> {
                       .toList(),
                   onChanged: (v) => setState(() => _fuel = v!),
                 ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '작업 계절',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final s in [
+                      Season.spring,
+                      Season.summer,
+                      Season.autumn,
+                      Season.winter,
+                      Season.rainy,
+                    ])
+                      FilterChip(
+                        label: Text(s.labelKo),
+                        selected: _workSeasons.contains(s),
+                        onSelected: (sel) {
+                          setState(() {
+                            if (sel) {
+                              _workSeasons.add(s);
+                            } else {
+                              _workSeasons.remove(s);
+                            }
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                TextFormField(
+                  controller: _storage,
+                  decoration: const InputDecoration(labelText: '보관 장소'),
+                ),
               ],
             ),
           ),
@@ -802,8 +800,10 @@ class _FarmFormDialogState extends State<_FarmFormDialog> {
                 currentHours: double.parse(_hours.text),
                 purchasedAt: e?.purchasedAt ?? DateTime.now(),
                 lastInspectionAt: e?.lastInspectionAt,
-                workSeasons: e?.workSeasons ?? const [],
-                storagePlace: e?.storagePlace,
+                workSeasons: _workSeasons.toList(),
+                storagePlace: _storage.text.trim().isEmpty
+                    ? null
+                    : _storage.text.trim(),
                 attachments: e?.attachments ?? const [],
                 memo: e?.memo,
               ),
