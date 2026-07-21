@@ -1,0 +1,17 @@
+{
+  "name": "SotongCar 자동차·농기계 관리정보",
+  "short_name": "SotongCar",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0B1F3A",
+  "theme_color": "#1E5AA8",
+  "description": "자동차와 농기계의 점검주기, 소모품, 정비이력, 고장증상과 계절별 관리를 제공하는 통합 관리 플랫폼",
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icons/sotong-car-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/sotong-car-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/sotong-car-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/sotong-car-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
