@@ -106,9 +106,8 @@ class ArticleDetailScreen extends StatelessWidget {
       if (item.safetyNotes != null && item.safetyNotes!.isNotEmpty) {
         widgets.add(_block(context, '안전 참고', item.safetyNotes!));
       }
-      widgets.add(
-        _block(context, '본문', item.body.isEmpty ? item.description : item.body),
-      );
+      final text = item.body.isEmpty ? item.description : item.body;
+      widgets.addAll(_sectionedBody(context, text));
       if (item.tags.isNotEmpty) {
         widgets.add(
           Wrap(
@@ -199,6 +198,32 @@ class ArticleDetailScreen extends StatelessWidget {
     }
 
     return widgets;
+  }
+
+  List<Widget> _sectionedBody(BuildContext context, String text) {
+    final lines = text.replaceAll('\r\n', '\n').split('\n');
+    final sections = <({String title, StringBuffer body})>[];
+    String current = '본문';
+    var buf = StringBuffer();
+    for (final raw in lines) {
+      final line = raw.trimRight();
+      if (line.startsWith('## ')) {
+        if (buf.isNotEmpty || sections.isEmpty) {
+          sections.add((title: current, body: buf));
+        }
+        current = line.substring(3).trim();
+        buf = StringBuffer();
+      } else {
+        if (buf.isNotEmpty) buf.writeln();
+        buf.write(line);
+      }
+    }
+    sections.add((title: current, body: buf));
+    return [
+      for (final s in sections)
+        if (s.body.toString().trim().isNotEmpty)
+          _block(context, s.title, s.body.toString().trim()),
+    ];
   }
 
   Widget _block(BuildContext context, String title, String body) {

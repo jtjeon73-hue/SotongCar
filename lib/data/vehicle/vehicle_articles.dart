@@ -1,8 +1,9 @@
 import 'package:sotong_car/models/content.dart';
 import 'package:sotong_car/models/enums.dart';
 import 'package:sotong_car/data/common_source.dart';
+import 'package:sotong_car/data/vehicle/vehicle_core10.dart';
 
-final List<KnowledgeArticle> vehicleArticles = [
+final List<KnowledgeArticle> vehicleArticles = _applyCore10([
   KnowledgeArticle(
     id: 'va-001',
     title: '엔진오일 점검과 교체 기본',
@@ -600,4 +601,8 @@ final List<KnowledgeArticle> vehicleArticles = [
     manufacturerManualPriority: true,
     safetyNotes: '경사·교통이 위험한 곳에서 타이어 교체를 강행하지 마세요. 삼각대·비상등을 사용하세요.',
   ),
-];
+]);
+
+List<KnowledgeArticle> _applyCore10(List<KnowledgeArticle> base) {
+  return [for (final a in base) vehicleCore10ById[a.id] ?? a];
+}
