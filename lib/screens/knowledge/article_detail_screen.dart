@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/vehicle/vehicle_core10.dart';
 import '../../models/content.dart';
 import '../../models/enums.dart';
 import '../../services/content_catalog.dart';
 import '../../services/content_trust.dart';
+import '../../theme/brand_colors.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/risk_badge.dart';
 import '../../widgets/safety_banner.dart';
@@ -16,6 +18,19 @@ class ArticleDetailScreen extends StatelessWidget {
   const ArticleDetailScreen({super.key, required this.id});
 
   final String id;
+
+  static const _core10Order = [
+    'va-030',
+    'va-001',
+    'va-010',
+    'va-005',
+    'va-019',
+    'va-004',
+    'va-033',
+    'va-029',
+    'va-024',
+    'va-021',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +51,7 @@ class ArticleDetailScreen extends StatelessWidget {
     final diy = _diyOf(item, risk);
 
     return ListView(
+      key: const PageStorageKey('article-detail-scroll'),
       padding: const EdgeInsets.all(20),
       children: [
         ..._header(context, item),
@@ -64,6 +80,7 @@ class ArticleDetailScreen extends StatelessWidget {
         ],
         const SizedBox(height: 20),
         ..._body(context, item),
+        if (item is KnowledgeArticle) ..._articleNav(context, item),
       ],
     );
   }
@@ -104,7 +121,12 @@ class ArticleDetailScreen extends StatelessWidget {
 
     if (item is KnowledgeArticle) {
       if (item.safetyNotes != null && item.safetyNotes!.isNotEmpty) {
-        widgets.add(_block(context, '안전 참고', item.safetyNotes!));
+        widgets.add(
+          Semantics(
+            label: '경고 및 안전',
+            child: _block(context, '안전 참고', item.safetyNotes!),
+          ),
+        );
       }
       final text = item.body.isEmpty ? item.description : item.body;
       widgets.addAll(_sectionedBody(context, text));
@@ -116,8 +138,9 @@ class ArticleDetailScreen extends StatelessWidget {
           ),
         );
       }
-      if (item.source != null) {
-        widgets.add(_source(context, item.source!));
+      final sources = item.resolvedSources;
+      if (sources.isNotEmpty) {
+        widgets.add(_sources(context, sources));
       }
     } else if (item is Consumable) {
       widgets.add(_block(context, '설명', item.description));
@@ -222,8 +245,96 @@ class ArticleDetailScreen extends StatelessWidget {
     return [
       for (final s in sections)
         if (s.body.toString().trim().isNotEmpty)
-          _block(context, s.title, s.body.toString().trim()),
+          Semantics(
+            label: '섹션 ${s.title}',
+            child: _block(context, s.title, s.body.toString().trim()),
+          ),
     ];
+  }
+
+  List<Widget> _articleNav(BuildContext context, KnowledgeArticle item) {
+    final idx = _core10Order.indexOf(item.id);
+    final prevId = idx > 0 ? _core10Order[idx - 1] : null;
+    final nextId = idx >= 0 && idx < _core10Order.length - 1
+        ? _core10Order[idx + 1]
+        : null;
+    final related = <String>[
+      for (final rid in item.relatedIds)
+        if (ContentCatalog.instance.findById(rid) != null) rid,
+    ];
+
+    return [
+      const SizedBox(height: 8),
+      if (prevId != null || nextId != null)
+        Semantics(
+          label: '이전 다음 콘텐츠',
+          child: Row(
+            children: [
+              if (prevId != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.go('/article/$prevId'),
+                    icon: const Icon(Icons.chevron_left),
+                    label: Text('이전', overflow: TextOverflow.ellipsis),
+                  ),
+                )
+              else
+                const Spacer(),
+              const SizedBox(width: 8),
+              if (nextId != null)
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => context.go('/article/$nextId'),
+                    icon: const Icon(Icons.chevron_right),
+                    label: const Text('다음', overflow: TextOverflow.ellipsis),
+                  ),
+                )
+              else
+                const Spacer(),
+            ],
+          ),
+        ),
+      if (related.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text('연관 콘텐츠', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final rid in related)
+              ActionChip(
+                label: Text(_titleForId(rid), overflow: TextOverflow.ellipsis),
+                onPressed: () => context.go('/article/$rid'),
+              ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 16),
+      Semantics(
+        label: '뒤로 가기',
+        button: true,
+        child: TextButton.icon(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/vehicle/engine');
+            }
+          },
+          icon: const Icon(Icons.arrow_back),
+          label: const Text('뒤로'),
+        ),
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
+  String _titleForId(String rid) {
+    final found = ContentCatalog.instance.findById(rid);
+    if (found is KnowledgeArticle) return found.title;
+    final core = vehicleCore10ById[rid];
+    return core?.title ?? rid;
   }
 
   Widget _block(BuildContext context, String title, String body) {
@@ -232,9 +343,31 @@ class ArticleDetailScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          Text(body, style: Theme.of(context).textTheme.bodyMedium),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: BrandColors.autoBlue.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+              border: Border(
+                left: BorderSide(color: BrandColors.autoBlue, width: 3),
+              ),
+            ),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: BrandColors.deepNavy,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SelectableText(
+            body,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(height: 1.45),
+          ),
         ],
       ),
     );
@@ -255,7 +388,7 @@ class ArticleDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('· '),
-                  Expanded(child: Text(e)),
+                  Expanded(child: SelectableText(e)),
                 ],
               ),
             ),
@@ -265,20 +398,106 @@ class ArticleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _source(BuildContext context, SourceReference source) {
+  Widget _sources(BuildContext context, List<SourceReference> sources) {
+    return Semantics(
+      label: '공식 출처',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16, top: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('공식 출처', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (var i = 0; i < sources.length; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              _sourceCard(context, sources[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sourceCard(BuildContext context, SourceReference source) {
     final date = source.reviewedAt != null
         ? DateFormat('yyyy.MM.dd').format(source.reviewedAt!)
         : null;
-    return _block(
-      context,
-      '출처',
-      [
-        source.title,
-        if (source.publisher != null) source.publisher!,
-        if (source.url != null) source.url!,
-        if (date != null) '검토: $date',
-        if (source.notes != null) source.notes!,
-      ].join('\n'),
+    final statusColor = switch (source.verificationStatus) {
+      SourceVerificationStatus.verified => BrandColors.success,
+      SourceVerificationStatus.needsReview => BrandColors.warning,
+      SourceVerificationStatus.generalReference => BrandColors.textSecondary,
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: BrandColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: BrandColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Chip(
+                label: Text(
+                  source.verificationStatus.labelKo,
+                  style: TextStyle(color: statusColor, fontSize: 12),
+                ),
+                visualDensity: VisualDensity.compact,
+                side: BorderSide(color: statusColor.withValues(alpha: 0.4)),
+              ),
+              Text(
+                source.title,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          if (source.publisher != null) ...[
+            const SizedBox(height: 6),
+            SelectableText(
+              '기관/문서: ${source.publisher}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (source.supportsContent != null) ...[
+            const SizedBox(height: 4),
+            SelectableText(
+              '뒷받침 내용: ${source.supportsContent}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (source.url != null) ...[
+            const SizedBox(height: 4),
+            SelectableText(
+              source.url!,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: BrandColors.autoBlue),
+            ),
+          ],
+          if (date != null) ...[
+            const SizedBox(height: 4),
+            Text('확인일: $date', style: Theme.of(context).textTheme.bodySmall),
+          ],
+          if (source.notes != null) ...[
+            const SizedBox(height: 4),
+            SelectableText(
+              source.notes!,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: BrandColors.textSecondary),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

@@ -79,6 +79,9 @@ enum TrustStatus {
   needsLatestCheck,
 }
 
+/// 출처 항목별 검증 상태 (실제 확인한 공식 자료만 verified).
+enum SourceVerificationStatus { verified, needsReview, generalReference }
+
 enum MeterKind { mileage, hours }
 
 enum ScheduleEventType {
@@ -232,6 +235,14 @@ extension TrustStatusX on TrustStatus {
     TrustStatus.generalReference => '일반 참고',
     TrustStatus.manufacturerConfirmNeeded => '제조사 확인 필요',
     TrustStatus.needsLatestCheck => '최신 확인 필요',
+  };
+}
+
+extension SourceVerificationStatusX on SourceVerificationStatus {
+  String get labelKo => switch (this) {
+    SourceVerificationStatus.verified => '확인됨(verified)',
+    SourceVerificationStatus.needsReview => '추가확인 필요(needsReview)',
+    SourceVerificationStatus.generalReference => '일반참고(generalReference)',
   };
 }
 

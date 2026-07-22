@@ -97,8 +97,20 @@ class _AppShellState extends State<AppShell> {
                 _TopBar(
                   title: current?.title ?? _titleForPath(location),
                   showMenu: isMobile,
+                  showBack:
+                      location.startsWith('/article/') ||
+                      location.startsWith('/checklist/') ||
+                      location.startsWith('/warning/') ||
+                      location.startsWith('/symptom/'),
                   overdue: overdue,
                   onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+                  onBack: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/vehicle/engine');
+                    }
+                  },
                   onOverdueTap: () => context.go('/today'),
                 ),
                 const OfflineNoticeBanner(compact: true),
@@ -190,15 +202,19 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
     required this.showMenu,
+    required this.showBack,
     required this.overdue,
     required this.onMenu,
+    required this.onBack,
     required this.onOverdueTap,
   });
 
   final String title;
   final bool showMenu;
+  final bool showBack;
   final int overdue;
   final VoidCallback onMenu;
+  final VoidCallback onBack;
   final VoidCallback onOverdueTap;
 
   @override
@@ -217,6 +233,12 @@ class _TopBar extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (showBack)
+              IconButton(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back),
+                tooltip: '뒤로',
+              ),
             if (showMenu)
               IconButton(
                 onPressed: onMenu,

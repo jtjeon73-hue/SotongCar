@@ -1,6 +1,7 @@
 import 'package:sotong_car/models/content.dart';
 import 'package:sotong_car/models/enums.dart';
 import 'vehicle_core10_base.dart';
+import 'vehicle_core10_sources.dart';
 
 /// 기존 ID를 유지한 대표 10개(교재형). `vehicleArticles`에서 동일 ID를 덮어쓴다.
 final Map<String, KnowledgeArticle> vehicleCore10ById = {
@@ -73,7 +74,8 @@ va-001, va-016, va-017, va-018, va-029.
     tags: ['엔진', '4행정', '기초'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.medium,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-030'),
+    sources: core10SourcesFor('va-030'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -87,7 +89,7 @@ va-001, va-016, va-017, va-018, va-029.
     title: '엔진 윤활 및 냉각 시스템',
     description: '윤활·냉각의 역할, 레벨 확인, 과열·오일압력 경고 시 운행 판단과 진단 순서를 다룹니다.',
     body: r'''## 학습 목표
-윤활과 냉각을 구분한다. 오일·냉각수 이상 시 즉시 중단 조건을 판단한다. 규격·주기를 설명서 우선으로 적용한다.
+윤활과 냉각을 구분한다. 오일·냉각수 이상 시 즉시 중단 조건을 판단한다. 과열·누유를 한 부품 고장으로 단정하지 않는다. 규격·주기를 설명서 우선으로 적용한다.
 
 ## 장치의 목적
 윤활은 마찰·마모 감소와 이물질 운반, 냉각은 연소열 방출입니다. 하나라도 실패하면 엔진 손상이 빠르게 진행될 수 있습니다.
@@ -147,7 +149,8 @@ va-002, va-026, va-030, va-029.
     tags: ['엔진', '윤활', '냉각'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.high,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-001'),
+    sources: core10SourcesFor('va-001'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -221,7 +224,8 @@ va-011, va-031, va-029, va-024.
     tags: ['변속기', 'AT', '기초'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.high,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-010'),
+    sources: core10SourcesFor('va-010'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -296,7 +300,8 @@ va-006, va-007, va-024, va-029.
     tags: ['제동', 'ABS', '안전'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.critical,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-005'),
+    sources: core10SourcesFor('va-005'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -371,7 +376,8 @@ va-009, va-007, va-008, va-032.
     tags: ['조향', '현가', '하체'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.high,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-019'),
+    sources: core10SourcesFor('va-019'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -446,7 +452,8 @@ va-021, va-025, va-029, va-024.
     tags: ['배터리', '충전', '시동'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.medium,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-004'),
+    sources: core10SourcesFor('va-004'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -461,7 +468,7 @@ va-021, va-025, va-029, va-024.
     title: 'ECU·센서·액추에이터',
     description: '전자제어가 센서 입력을 어떻게 액추에이터로 바꾸는지, limp 모드와 가속불량의 다중 경로를 학습합니다.',
     body: r'''## 학습 목표
-ECU·센서·액추에이터의 역할을 설명한다. 가속불량+경고등이 변속기·엔진·연료·점화·배출·배선·보호모드로 갈라질 수 있음을 안다. 코드=부품교체 지시가 아님을 이해한다.
+ECU·센서·액추에이터의 역할을 설명한다. 가속불량+경고등이 변속기·엔진·연료·점화·배출·배선·보호모드로 갈라질 수 있음을 안다. 코드만으로 부품 고장을 단정하지 않으며 부품교체 지시가 아님을 이해한다.
 
 ## 장치의 목적
 ECU는 센서 정보를 바탕으로 분사·점화·스로틀·변속 협조 등을 제어합니다. 액추에이터는 그 명령을 기계적·전기적으로 실행합니다.
@@ -521,7 +528,8 @@ va-029, va-030, va-010, va-024.
     tags: ['ECU', '센서', '액추에이터', '진단'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.medium,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-033'),
+    sources: core10SourcesFor('va-033'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -599,7 +607,8 @@ va-033, va-024, va-030, va-021.
     tags: ['진단', 'OBD', 'DTC'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.medium,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-029'),
+    sources: core10SourcesFor('va-029'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -674,7 +683,8 @@ va-005, va-001, va-021, va-029.
     tags: ['경고등', '안전', '운행'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.high,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-024'),
+    sources: core10SourcesFor('va-024'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,
@@ -688,7 +698,7 @@ va-005, va-001, va-021, va-029.
     title: '하이브리드·전기차의 기본 구조와 고전압 안전',
     description: 'HEV·PHEV·EV의 동력·배터리 구조 차이와, 고전압 작업 금지·침수·충돌 시 안전 원칙을 학습합니다.',
     body: r'''## 학습 목표
-HEV·PHEV·EV의 기본 차이를 설명한다. 12V와 고전압 배터리를 구분한다. 고전압은 자격·장비 있는 전문가 영역임을 안다.
+HEV·PHEV·EV의 기본 차이를 설명한다. 12V와 고전압 배터리를 구분한다. 고전압 경고만으로 부품을 단정하지 않는다. 고전압은 자격·장비 있는 전문가 영역임을 안다.
 
 ## 장치의 목적
 전기 구동은 모터로 바퀴에 토크를 전달하고, 하이브리드는 엔진과 협조합니다. 회생제동으로 감속 에너지를 회수할 수 있습니다.
@@ -748,7 +758,8 @@ va-022, va-004, va-024, va-029.
     tags: ['전기차', '하이브리드', '고전압', '안전'],
     domain: ContentDomain.vehicle,
     riskLevel: RiskLevel.critical,
-    source: kVehicleTechSource,
+    source: core10PrimarySource('va-021'),
+    sources: core10SourcesFor('va-021'),
     writtenAt: kCore10WrittenAt,
     reviewedAt: kCore10ReviewedAt,
     manufacturerManualPriority: true,

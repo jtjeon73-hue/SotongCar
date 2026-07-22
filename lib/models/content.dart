@@ -17,6 +17,8 @@ class SourceReference {
     this.publisher,
     this.url,
     this.notes,
+    this.supportsContent,
+    this.verificationStatus = SourceVerificationStatus.generalReference,
     this.reviewedAt,
   });
 
@@ -25,6 +27,10 @@ class SourceReference {
   final String? publisher;
   final String? url;
   final String? notes;
+
+  /// 이 출처가 뒷받침하는 내용 요약.
+  final String? supportsContent;
+  final SourceVerificationStatus verificationStatus;
   final DateTime? reviewedAt;
 
   Map<String, dynamic> toJson() => {
@@ -33,6 +39,8 @@ class SourceReference {
     'publisher': publisher,
     'url': url,
     'notes': notes,
+    'supportsContent': supportsContent,
+    'verificationStatus': verificationStatus.name,
     'reviewedAt': reviewedAt?.toIso8601String(),
   };
 
@@ -43,6 +51,12 @@ class SourceReference {
       publisher: json['publisher'] as String?,
       url: json['url'] as String?,
       notes: json['notes'] as String?,
+      supportsContent: json['supportsContent'] as String?,
+      verificationStatus: enumFromName(
+        SourceVerificationStatus.values,
+        json['verificationStatus'] as String?,
+        SourceVerificationStatus.generalReference,
+      ),
       reviewedAt: DateTime.tryParse(json['reviewedAt'] as String? ?? ''),
     );
   }
@@ -55,6 +69,7 @@ Map<String, dynamic> _baseContentJson({
   required ContentDomain domain,
   RiskLevel? riskLevel,
   SourceReference? source,
+  List<SourceReference> sources = const [],
   DateTime? writtenAt,
   DateTime? reviewedAt,
   String? safetyNotes,
@@ -69,6 +84,7 @@ Map<String, dynamic> _baseContentJson({
   'domain': domain.name,
   if (riskLevel != null) 'riskLevel': riskLevel.name,
   'source': source?.toJson(),
+  'sources': sources.map((e) => e.toJson()).toList(),
   'writtenAt': writtenAt?.toIso8601String(),
   'reviewedAt': reviewedAt?.toIso8601String(),
   'safetyNotes': safetyNotes,
@@ -89,6 +105,7 @@ class KnowledgeArticle {
     this.tags = const [],
     this.riskLevel,
     this.source,
+    this.sources = const [],
     this.writtenAt,
     this.reviewedAt,
     this.safetyNotes,
@@ -107,6 +124,9 @@ class KnowledgeArticle {
   final ContentDomain domain;
   final RiskLevel? riskLevel;
   final SourceReference? source;
+
+  /// 글별 복수 출처. 비어 있으면 [source]만 사용.
+  final List<SourceReference> sources;
   final DateTime? writtenAt;
   final DateTime? reviewedAt;
   final String? safetyNotes;
@@ -114,6 +134,13 @@ class KnowledgeArticle {
   final List<String> relatedIds;
   final TrustStatus? trustStatus;
   final DiyLevel? diyLevel;
+
+  /// 표시용 출처 목록 (sources 우선, 없으면 source).
+  List<SourceReference> get resolvedSources {
+    if (sources.isNotEmpty) return sources;
+    if (source != null) return [source!];
+    return const [];
+  }
 
   Map<String, dynamic> toJson() => {
     ..._baseContentJson(
@@ -123,6 +150,7 @@ class KnowledgeArticle {
       domain: domain,
       riskLevel: riskLevel,
       source: source,
+      sources: sources,
       writtenAt: writtenAt,
       reviewedAt: reviewedAt,
       safetyNotes: safetyNotes,
@@ -137,6 +165,7 @@ class KnowledgeArticle {
   };
 
   factory KnowledgeArticle.fromJson(Map<String, dynamic> json) {
+    final rawSources = json['sources'] as List<dynamic>? ?? const [];
     return KnowledgeArticle(
       id: json['id'] as String,
       title: json['title'] as String? ?? '',
@@ -159,6 +188,10 @@ class KnowledgeArticle {
       source: json['source'] == null
           ? null
           : SourceReference.fromJson(json['source'] as Map<String, dynamic>),
+      sources: rawSources
+          .whereType<Map<String, dynamic>>()
+          .map(SourceReference.fromJson)
+          .toList(),
       writtenAt: _parseDate(json['writtenAt']),
       reviewedAt: _parseDate(json['reviewedAt']),
       safetyNotes: json['safetyNotes'] as String?,

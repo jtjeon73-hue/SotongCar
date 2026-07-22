@@ -47,5 +47,14 @@ module.exports = defineConfig({
         hasTouch: true,
       },
     },
+    {
+      name: 'mobile-412',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 412, height: 915 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
 });
