@@ -42,60 +42,17 @@ class MenuGroup {
 abstract final class AppMenus {
   static const common = MenuGroup(
     id: 'common',
-    title: '공통',
-    icon: Icons.grid_view_rounded,
+    title: '공통 기계지식',
+    icon: Icons.auto_stories_outlined,
     accentColor: BrandColors.teal,
     initiallyExpanded: true,
     items: [
       MenuItem(
-        id: 'dashboard',
-        title: '대시보드',
-        route: '/dashboard',
-        icon: Icons.dashboard_outlined,
+        id: 'common-home',
+        title: '공통지식 홈',
+        route: '/common',
+        icon: Icons.home_outlined,
       ),
-      MenuItem(
-        id: 'equipment',
-        title: '장비 관리',
-        route: '/equipment',
-        icon: Icons.garage_outlined,
-      ),
-      MenuItem(
-        id: 'today',
-        title: '오늘 할 일',
-        route: '/today',
-        icon: Icons.today_outlined,
-      ),
-      MenuItem(
-        id: 'calendar',
-        title: '캘린더',
-        route: '/calendar',
-        icon: Icons.calendar_month_outlined,
-      ),
-      MenuItem(
-        id: 'history',
-        title: '정비 이력',
-        route: '/history',
-        icon: Icons.history,
-      ),
-      MenuItem(
-        id: 'costs',
-        title: '비용',
-        route: '/costs',
-        icon: Icons.payments_outlined,
-      ),
-      MenuItem(
-        id: 'rules',
-        title: '맞춤 점검주기',
-        route: '/rules',
-        icon: Icons.rule_folder_outlined,
-      ),
-      MenuItem(
-        id: 'backup',
-        title: '백업·복원',
-        route: '/backup',
-        icon: Icons.backup_outlined,
-      ),
-      MenuItem(id: 'search', title: '검색', route: '/search', icon: Icons.search),
     ],
   );
 

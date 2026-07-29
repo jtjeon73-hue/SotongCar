@@ -52,8 +52,8 @@ class ContentBrowserScreen extends StatelessWidget {
           EmptyState(
             message: '아직 등록된 콘텐츠가 없습니다.\n콘텐츠가 추가되면 여기에 표시됩니다.',
             icon: Icons.menu_book_outlined,
-            actionLabel: '검색으로 이동',
-            onAction: () => context.go('/search'),
+            actionLabel: '공통지식 홈으로',
+            onAction: () => context.go('/common'),
           )
         else
           ...entries.map((e) {

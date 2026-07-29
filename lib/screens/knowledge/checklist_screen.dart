@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/content.dart';
 import '../../services/content_catalog.dart';
-import '../../widgets/app_scope.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/risk_badge.dart';
 import '../../widgets/safety_banner.dart';
@@ -87,46 +86,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               ),
             );
           }),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: _items.isEmpty
-              ? null
-              : () => _saveRecord(context, checklist),
-          icon: const Icon(Icons.save_outlined),
-          label: const Text('점검 결과 저장'),
-        ),
       ],
     );
-  }
-
-  Future<void> _saveRecord(
-    BuildContext context,
-    InspectionChecklist checklist,
-  ) async {
-    final state = AppScope.of(context);
-    final equipmentId = state.selectedEquipmentId;
-    if (equipmentId == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('저장하려면 장비를 선택하세요.')));
-      return;
-    }
-    final passed = _items.every((i) => i.completed);
-    await state.addInspectionRecord(
-      InspectionRecord(
-        id: state.newId(),
-        equipmentId: equipmentId,
-        checklistId: checklist.id,
-        completedAt: DateTime.now(),
-        title: checklist.title,
-        itemResults: _items,
-        passed: passed,
-      ),
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(passed ? '점검 완료로 저장했습니다.' : '점검 결과를 저장했습니다.')),
-      );
-    }
   }
 }

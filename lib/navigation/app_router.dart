@@ -1,15 +1,10 @@
 import 'package:go_router/go_router.dart';
 
 import '../models/enums.dart';
-import '../screens/common/backup_screen.dart';
-import '../screens/common/calendar_screen.dart';
-import '../screens/common/costs_screen.dart';
-import '../screens/common/dashboard_screen.dart';
-import '../screens/common/equipment_screen.dart';
-import '../screens/common/history_screen.dart';
-import '../screens/common/rules_screen.dart';
-import '../screens/common/search_screen.dart';
-import '../screens/common/today_screen.dart';
+import '../screens/common/common_knowledge_category_screen.dart';
+import '../screens/common/common_knowledge_detail_screen.dart';
+import '../screens/common/common_knowledge_home_screen.dart';
+import '../screens/common/learning_trail_screen.dart';
 import '../screens/farm/farm_home_screen.dart';
 import '../screens/knowledge/article_detail_screen.dart';
 import '../screens/knowledge/checklist_screen.dart';
@@ -21,49 +16,34 @@ import '../theme/brand_colors.dart';
 import '../widgets/app_shell.dart';
 import 'menu_items.dart';
 
-GoRouter createAppRouter({String initialLocation = '/dashboard'}) {
+GoRouter createAppRouter({String initialLocation = '/common'}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
-          GoRoute(path: '/', redirect: (context, state) => '/dashboard'),
+          GoRoute(path: '/', redirect: (context, state) => '/common'),
           GoRoute(
-            path: '/dashboard',
-            builder: (context, state) => const DashboardScreen(),
+            path: '/common/entry/:slug',
+            builder: (context, state) => CommonKnowledgeDetailScreen(
+              slug: state.pathParameters['slug']!,
+            ),
           ),
           GoRoute(
-            path: '/equipment',
-            builder: (context, state) => const EquipmentScreen(),
+            path: '/common/trail/:trailId',
+            builder: (context, state) =>
+                LearningTrailScreen(trailId: state.pathParameters['trailId']!),
           ),
           GoRoute(
-            path: '/today',
-            builder: (context, state) => const TodayScreen(),
+            path: '/common/:categoryId',
+            builder: (context, state) => CommonKnowledgeCategoryScreen(
+              categoryId: state.pathParameters['categoryId']!,
+            ),
           ),
           GoRoute(
-            path: '/calendar',
-            builder: (context, state) => const CalendarScreen(),
-          ),
-          GoRoute(
-            path: '/history',
-            builder: (context, state) => const HistoryScreen(),
-          ),
-          GoRoute(
-            path: '/costs',
-            builder: (context, state) => const CostsScreen(),
-          ),
-          GoRoute(
-            path: '/rules',
-            builder: (context, state) => const RulesScreen(),
-          ),
-          GoRoute(
-            path: '/backup',
-            builder: (context, state) => const BackupScreen(),
-          ),
-          GoRoute(
-            path: '/search',
-            builder: (context, state) => const SearchScreen(),
+            path: '/common',
+            builder: (context, state) => const CommonKnowledgeHomeScreen(),
           ),
           GoRoute(
             path: '/vehicle',

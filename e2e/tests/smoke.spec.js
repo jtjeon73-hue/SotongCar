@@ -8,11 +8,12 @@ async function boot(page) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
-  const res = await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  const res = await page.goto('/common', { waitUntil: 'domcontentloaded' });
   expect(res?.status()).toBe(200);
   // Flutter bootstrap
   await page.waitForSelector('flutter-view, flt-glass-pane, canvas', {
     timeout: 60000,
+    state: 'attached',
   });
   await page.waitForTimeout(2500);
   return { pageErrors, consoleErrors };
@@ -63,27 +64,26 @@ test.describe('SotongCar browser smoke', () => {
 
   test('하위 URL 직접 접근·새로고침', async ({ page }) => {
     const paths = [
-      '/equipment',
-      '/calendar',
-      '/history',
-      '/costs',
-      '/search',
-      '/rules',
-      '/backup',
+      '/common',
+      '/common/history',
+      '/common/howMachinesWork',
+      '/common/entry/history-automobile',
+      '/common/trail/trail-beginner-car',
       '/vehicle/engine',
       '/farm/tractor',
-      '/today',
     ];
     for (const path of paths) {
       const res = await page.goto(path, { waitUntil: 'domcontentloaded' });
       expect(res?.status(), path).toBe(200);
       await page.waitForSelector('flutter-view, flt-glass-pane, canvas', {
         timeout: 60000,
+        state: 'attached',
       });
       await page.reload({ waitUntil: 'domcontentloaded' });
       expect(page.url()).toContain(path.split('/')[1]);
       await page.waitForSelector('flutter-view, flt-glass-pane, canvas', {
         timeout: 60000,
+        state: 'attached',
       });
     }
   });

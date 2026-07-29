@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../models/enums.dart';
-import '../models/equipment.dart';
 import '../navigation/menu_items.dart';
 import '../theme/brand_colors.dart';
-import 'app_scope.dart';
 import 'brand_logo.dart';
 import 'offline_notice_banner.dart';
 
@@ -34,12 +31,7 @@ class _AppShellState extends State<AppShell> {
     };
   }
 
-  static const _mobileNavRoutes = [
-    '/dashboard',
-    '/equipment',
-    '/today',
-    '/search',
-  ];
+  static const _mobileNavRoutes = ['/common', '/vehicle', '/farm'];
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +42,6 @@ class _AppShellState extends State<AppShell> {
     final narrow = isTablet || _sidebarCollapsed;
     final location = GoRouterState.of(context).uri.path;
     final current = AppMenus.findByRoute(location);
-    final state = AppScope.of(context);
-    final overdue = state.overdueItems.length;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -62,7 +52,6 @@ class _AppShellState extends State<AppShell> {
                 narrow: false,
                 expandedGroups: _expandedGroups,
                 location: location,
-                overdue: overdue,
                 onToggleGroup: _toggleGroup,
                 onNavigate: (route) {
                   Navigator.of(context).pop();
@@ -82,7 +71,6 @@ class _AppShellState extends State<AppShell> {
                 narrow: narrow,
                 expandedGroups: _expandedGroups,
                 location: location,
-                overdue: overdue,
                 onToggleGroup: _toggleGroup,
                 onNavigate: (route) => context.go(route),
                 onCollapseToggle: isDesktop
@@ -101,17 +89,19 @@ class _AppShellState extends State<AppShell> {
                       location.startsWith('/article/') ||
                       location.startsWith('/checklist/') ||
                       location.startsWith('/warning/') ||
-                      location.startsWith('/symptom/'),
-                  overdue: overdue,
+                      location.startsWith('/symptom/') ||
+                      location.startsWith('/common/entry/') ||
+                      location.startsWith('/common/trail/') ||
+                      (location.startsWith('/common/') &&
+                          location != '/common'),
                   onMenu: () => _scaffoldKey.currentState?.openDrawer(),
                   onBack: () {
                     if (context.canPop()) {
                       context.pop();
                     } else {
-                      context.go('/vehicle/engine');
+                      context.go('/common');
                     }
                   },
-                  onOverdueTap: () => context.go('/today'),
                 ),
                 const OfflineNoticeBanner(compact: true),
                 Expanded(child: widget.child),
@@ -124,45 +114,29 @@ class _AppShellState extends State<AppShell> {
           ? NavigationBar(
               selectedIndex: _mobileIndex(location),
               onDestinationSelected: (i) {
-                if (i == 4) {
+                if (i == 3) {
                   _scaffoldKey.currentState?.openDrawer();
                   return;
                 }
                 context.go(_mobileNavRoutes[i]);
               },
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  selectedIcon: Icon(Icons.dashboard),
-                  label: '홈',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.garage_outlined),
-                  selectedIcon: Icon(Icons.garage),
-                  label: '장비',
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.auto_stories_outlined),
+                  selectedIcon: Icon(Icons.auto_stories),
+                  label: '공통',
                 ),
                 NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: overdue > 0,
-                    label: Text('$overdue'),
-                    child: const Icon(Icons.today_outlined),
-                  ),
-                  selectedIcon: Badge(
-                    isLabelVisible: overdue > 0,
-                    label: Text('$overdue'),
-                    child: const Icon(Icons.today),
-                  ),
-                  label: '오늘',
+                  icon: Icon(Icons.directions_car_outlined),
+                  selectedIcon: Icon(Icons.directions_car),
+                  label: '자동차',
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.search),
-                  selectedIcon: Icon(Icons.search),
-                  label: '검색',
+                NavigationDestination(
+                  icon: Icon(Icons.agriculture_outlined),
+                  selectedIcon: Icon(Icons.agriculture),
+                  label: '농기계',
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.menu),
-                  label: '더보기',
-                ),
+                NavigationDestination(icon: Icon(Icons.menu), label: '더보기'),
               ],
             )
           : null,
@@ -186,10 +160,14 @@ class _AppShellState extends State<AppShell> {
         return i;
       }
     }
-    return 4;
+    return 3;
   }
 
   String _titleForPath(String path) {
+    if (path.startsWith('/common/entry/')) return '공통지식 상세';
+    if (path.startsWith('/common/trail/')) return '탐색경로';
+    if (path.startsWith('/common/') && path != '/common') return '공통 기계지식';
+    if (path == '/common') return '공통 기계지식 홈';
     if (path.startsWith('/article/')) return '기사 상세';
     if (path.startsWith('/checklist/')) return '체크리스트';
     if (path.startsWith('/warning/')) return '경고등';
@@ -203,25 +181,18 @@ class _TopBar extends StatelessWidget {
     required this.title,
     required this.showMenu,
     required this.showBack,
-    required this.overdue,
     required this.onMenu,
     required this.onBack,
-    required this.onOverdueTap,
   });
 
   final String title;
   final bool showMenu;
   final bool showBack;
-  final int overdue;
   final VoidCallback onMenu;
   final VoidCallback onBack;
-  final VoidCallback onOverdueTap;
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final equipment = state.allEquipment;
-
     return Material(
       color: BrandColors.white,
       elevation: 0,
@@ -252,43 +223,6 @@ class _TopBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (equipment.isNotEmpty)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value:
-                        state.selectedEquipmentId ??
-                        (equipment.isNotEmpty ? equipment.first.id : null),
-                    hint: const Text('장비 선택'),
-                    items: equipment
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e.id,
-                            child: Text(
-                              e.displayName,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (id) {
-                      if (id != null) state.selectEquipment(id);
-                    },
-                  ),
-                ),
-              ),
-            const SizedBox(width: 8),
-            IconButton(
-              onPressed: onOverdueTap,
-              tooltip: '기한 초과',
-              icon: Badge(
-                isLabelVisible: overdue > 0,
-                label: Text('$overdue'),
-                child: const Icon(Icons.notifications_outlined),
-              ),
-            ),
           ],
         ),
       ),
@@ -301,7 +235,6 @@ class _Sidebar extends StatelessWidget {
     required this.narrow,
     required this.expandedGroups,
     required this.location,
-    required this.overdue,
     required this.onToggleGroup,
     required this.onNavigate,
     required this.onCollapseToggle,
@@ -310,7 +243,6 @@ class _Sidebar extends StatelessWidget {
   final bool narrow;
   final Set<String> expandedGroups;
   final String location;
-  final int overdue;
   final ValueChanged<String> onToggleGroup;
   final ValueChanged<String> onNavigate;
   final VoidCallback? onCollapseToggle;
@@ -361,7 +293,6 @@ class _Sidebar extends StatelessWidget {
                       narrow: narrow,
                       expanded: expandedGroups.contains(group.id),
                       location: location,
-                      overdue: overdue,
                       onToggle: () => onToggleGroup(group.id),
                       onNavigate: onNavigate,
                     ),
@@ -388,7 +319,6 @@ class _MenuGroupView extends StatelessWidget {
     required this.narrow,
     required this.expanded,
     required this.location,
-    required this.overdue,
     required this.onToggle,
     required this.onNavigate,
   });
@@ -397,7 +327,6 @@ class _MenuGroupView extends StatelessWidget {
   final bool narrow;
   final bool expanded;
   final String location;
-  final int overdue;
   final VoidCallback onToggle;
   final ValueChanged<String> onNavigate;
 
@@ -406,7 +335,6 @@ class _MenuGroupView extends StatelessWidget {
     if (item.route != '/' &&
         location.startsWith('${item.route}/') &&
         item.route.split('/').length >= 2) {
-      // avoid matching /vehicle when on /vehicle/engine via longer match only
       return false;
     }
     return false;
@@ -510,7 +438,6 @@ class _MenuGroupView extends StatelessWidget {
                       item.route != '/farm' &&
                       location == item.route) ||
                   location == item.route,
-              badge: item.id == 'today' && overdue > 0 ? overdue : null,
               onTap: () => onNavigate(item.route),
             ),
       ],
@@ -524,14 +451,12 @@ class _MenuTile extends StatelessWidget {
     required this.accent,
     required this.selected,
     required this.onTap,
-    this.badge,
   });
 
   final MenuItem item;
   final Color accent;
   final bool selected;
   final VoidCallback onTap;
-  final int? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -565,25 +490,6 @@ class _MenuTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (badge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: BrandColors.danger,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$badge',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -591,15 +497,4 @@ class _MenuTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 장비 타입 표시용 헬퍼.
-String equipmentSubtitle(Equipment e) {
-  if (e is Vehicle) {
-    return '${e.vehicleType.labelKo} · ${NumberFormat('#,###').format(e.currentMileage)} km';
-  }
-  if (e is FarmMachine) {
-    return '${e.farmMachineType.labelKo} · ${e.currentHours.toStringAsFixed(1)} h';
-  }
-  return e.displayName;
 }
