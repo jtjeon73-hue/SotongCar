@@ -24,6 +24,23 @@ GoRouter createAppRouter({String initialLocation = '/common'}) {
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           GoRoute(path: '/', redirect: (context, state) => '/common'),
+          // 구 장비관리 경로 → 공통지식 홈으로 안내
+          ...[
+            '/dashboard',
+            '/equipment',
+            '/today',
+            '/calendar',
+            '/history',
+            '/costs',
+            '/rules',
+            '/backup',
+            '/search',
+          ].map(
+            (path) => GoRoute(
+              path: path,
+              redirect: (context, state) => '/common',
+            ),
+          ),
           GoRoute(
             path: '/common/entry/:slug',
             builder: (context, state) => CommonKnowledgeDetailScreen(
